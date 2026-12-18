@@ -1,0 +1,54 @@
+page {
+  background: #10131b;
+  color: #e8eaf0;
+  font-size: 28rpx;
+  height: 100%;
+}
+
+view, text {
+  box-sizing: border-box;
+}
+
+.page {
+  padding: 32rpx;
+  min-height: 100vh;
+}
+
+.card {
+  background: #1a1f2c;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #57d0a4, #3ea8dc);
+  color: #0d1410;
+  border-radius: 44rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+}
+
+.btn-primary::after {
+  border: none;
+}
+
+.muted {
+  color: #7d8494;
+  font-size: 24rpx;
+}
+
+.tag {
+  display: inline-block;
+  padding: 8rpx 22rpx;
+  border-radius: 26rpx;
+  background: #232a3a;
+  color: #aab2c3;
+  font-size: 24rpx;
+  margin: 0 14rpx 14rpx 0;
+}
+
+.tag.active {
+  background: rgba(87, 208, 164, 0.18);
+  color: #57d0a4;
+}

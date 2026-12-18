@@ -1,0 +1,18 @@
+{
+  "description": "息动节拍 - 工位轻运动音游",
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.8.0",
+  "appid": "touristappid",
+  "projectname": "息动节拍",
+  "condition": {}
+}

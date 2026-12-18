@@ -1,0 +1,125 @@
+.play-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 32rpx 12rpx;
+}
+
+.hud-level {
+  font-size: 26rpx;
+  color: #9aa2b4;
+}
+
+.hud-action {
+  font-size: 28rpx;
+  color: #57d0a4;
+  margin-top: 6rpx;
+}
+
+.hud-mid {
+  text-align: center;
+}
+
+.combo {
+  font-size: 56rpx;
+  font-weight: 700;
+  color: #3c4454;
+  line-height: 1;
+}
+
+.combo-on {
+  color: #57d0a4;
+}
+
+.combo-label {
+  font-size: 20rpx;
+  color: #7d8494;
+}
+
+.hud-right {
+  text-align: right;
+}
+
+.remain {
+  font-size: 30rpx;
+  color: #e8eaf0;
+}
+
+.vib {
+  font-size: 22rpx;
+  color: #7d8494;
+  margin-top: 6rpx;
+  border: 1rpx solid #2c3446;
+  border-radius: 20rpx;
+  padding: 4rpx 16rpx;
+}
+
+.progress-track {
+  height: 6rpx;
+  background: #1c2230;
+  margin: 0 32rpx;
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #57d0a4, #3ea8dc);
+  border-radius: 6rpx;
+}
+
+.tips {
+  text-align: center;
+  font-size: 22rpx;
+  color: #7d8494;
+  padding: 12rpx 0;
+}
+
+.game-canvas {
+  flex: 1;
+  width: 100%;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 10, 16, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-card {
+  width: 560rpx;
+  background: #1a1f2c;
+  border-radius: 28rpx;
+  padding: 48rpx 40rpx;
+  text-align: center;
+}
+
+.overlay-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  margin-bottom: 24rpx;
+}
+
+.result-row {
+  font-size: 30rpx;
+  color: #c6ccd8;
+  margin-bottom: 16rpx;
+}
+
+.result-row:first-of-type {
+  color: #57d0a4;
+}
+
+.overlay-btn {
+  margin: 24rpx 0 16rpx;
+}

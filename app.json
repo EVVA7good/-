@@ -1,0 +1,32 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/play/play",
+    "pages/stats/stats"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#161a24",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "息动节拍",
+    "backgroundColor": "#10131b",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#7d8494",
+    "selectedColor": "#57d0a4",
+    "backgroundColor": "#161a24",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/stats/stats",
+        "text": "数据"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

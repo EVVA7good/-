@@ -1,0 +1,41 @@
+<view class="play-page">
+  <view class="hud">
+    <view class="hud-left">
+      <view class="hud-level">{{levelName}} · {{bpm}} BPM</view>
+      <view class="hud-action">当前动作：勾脚尖</view>
+    </view>
+    <view class="hud-mid">
+      <view class="combo {{combo > 0 ? 'combo-on' : ''}}">{{combo}}</view>
+      <view class="combo-label">连击</view>
+    </view>
+    <view class="hud-right">
+      <view class="remain">{{remainSec}}s</view>
+      <view class="vib" bindtap="toggleVibrate">震动 {{vibrate ? '开' : '关'}}</view>
+    </view>
+  </view>
+
+  <view class="progress-track">
+    <view class="progress-bar" style="width: {{progress * 100}}%"></view>
+  </view>
+
+  <view class="tips">圆点 = 单次勾脚尖 · 长条 = 保持勾住到条尾再放松</view>
+
+  <canvas
+    id="game"
+    type="2d"
+    class="game-canvas"
+    catchtouchstart="onTouchStart"
+    catchtouchend="onTouchEnd"
+  ></canvas>
+
+  <view wx:if="{{ended}}" class="overlay">
+    <view class="overlay-card">
+      <view class="overlay-title">本局完成</view>
+      <view class="result-row">勾脚尖 {{result.hit}} / {{result.total}} 次</view>
+      <view class="result-row">完成率 {{result.rate}}%</view>
+      <view class="result-row">最长连击 {{result.maxCombo}}</view>
+      <button class="btn-primary overlay-btn" bindtap="goHome">返回首页</button>
+      <view class="muted">连续久坐别忘了起来倒杯水</view>
+    </view>
+  </view>
+</view>

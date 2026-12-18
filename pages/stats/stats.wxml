@@ -1,0 +1,48 @@
+<view class="page">
+  <view class="card">
+    <view class="card-label">今日</view>
+    <view class="stat-grid">
+      <view class="stat">
+        <view class="stat-num">{{todayGames}}</view>
+        <view class="stat-name">摸鱼局数</view>
+      </view>
+      <view class="stat">
+        <view class="stat-num">{{todayActions}}</view>
+        <view class="stat-name">动作次数</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-label">最近 7 天</view>
+    <view wx:for="{{week}}" wx:key="label" class="week-row">
+      <view class="week-label">{{item.label}}</view>
+      <view class="week-track">
+        <view class="week-bar" style="width: {{item.width}}%"></view>
+      </view>
+      <view class="week-num">{{item.actions}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-label">累计</view>
+    <view class="stat-grid">
+      <view class="stat">
+        <view class="stat-num">{{totalGames}}</view>
+        <view class="stat-name">总局数</view>
+      </view>
+      <view class="stat">
+        <view class="stat-num">{{totalActions}}</view>
+        <view class="stat-name">总动作</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card tip-card">
+    <view class="tip-title">久坐小提醒</view>
+    <view class="muted tip-line">每坐满 40 分钟，来一局 3 分钟的「摸鱼一局」，勾勾脚尖促进下肢循环。</view>
+    <view class="muted tip-line">目标是缓解久坐、放松身体，不追求强度。</view>
+  </view>
+
+  <view class="muted center disclaimer">数据仅保存在本机 · 如身体不适请停止 · 受伤人群不建议使用</view>
+</view>

@@ -1,0 +1,9 @@
+{
+  "desc": "息动节拍",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

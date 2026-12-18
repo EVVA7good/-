@@ -1,0 +1,70 @@
+.stat-grid {
+  display: flex;
+}
+
+.stat {
+  flex: 1;
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #57d0a4;
+}
+
+.stat-name {
+  font-size: 24rpx;
+  color: #7d8494;
+  margin-top: 8rpx;
+}
+
+.week-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18rpx;
+}
+
+.week-label {
+  width: 110rpx;
+  font-size: 22rpx;
+  color: #9aa2b4;
+}
+
+.week-track {
+  flex: 1;
+  height: 20rpx;
+  background: #232a3a;
+  border-radius: 16rpx;
+  overflow: hidden;
+  margin: 0 16rpx;
+}
+
+.week-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #57d0a4, #3ea8dc);
+  border-radius: 16rpx;
+  min-width: 4rpx;
+}
+
+.week-num {
+  width: 70rpx;
+  text-align: right;
+  font-size: 22rpx;
+  color: #c6ccd8;
+}
+
+.tip-title {
+  font-size: 28rpx;
+  margin-bottom: 14rpx;
+}
+
+.tip-line {
+  line-height: 1.7;
+  margin-bottom: 6rpx;
+}
+
+.disclaimer {
+  padding: 8rpx 24rpx 48rpx;
+  line-height: 1.7;
+}

@@ -1,0 +1,101 @@
+.hero {
+  padding: 40rpx 8rpx 48rpx;
+}
+
+.hero-title {
+  font-size: 64rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+}
+
+.hero-sub {
+  margin-top: 12rpx;
+  color: #7d8494;
+  font-size: 26rpx;
+}
+
+.card-label {
+  color: #9aa2b4;
+  font-size: 26rpx;
+  margin-bottom: 20rpx;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.pill {
+  flex: 1;
+  min-width: 160rpx;
+  text-align: center;
+  padding: 18rpx 0;
+  border-radius: 18rpx;
+  background: #232a3a;
+  color: #aab2c3;
+  margin-right: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.pill:last-child {
+  margin-right: 0;
+}
+
+.pill-active {
+  background: rgba(87, 208, 164, 0.18);
+  color: #57d0a4;
+  border: 1rpx solid rgba(87, 208, 164, 0.5);
+}
+
+.pill-sub {
+  font-size: 20rpx;
+  margin-top: 6rpx;
+  opacity: 0.75;
+}
+
+.start-btn {
+  margin: 32rpx 0 20rpx;
+}
+
+.center {
+  text-align: center;
+}
+
+.cat {
+  width: 200rpx;
+  border-radius: 16rpx;
+  background: #232a3a;
+  padding: 20rpx;
+  margin: 0 14rpx 14rpx 0;
+  opacity: 0.55;
+}
+
+.cat:nth-child(3n) {
+  margin-right: 0;
+}
+
+.cat-on {
+  opacity: 1;
+  background: rgba(87, 208, 164, 0.14);
+  border: 1rpx solid rgba(87, 208, 164, 0.4);
+}
+
+.cat-name {
+  font-size: 28rpx;
+}
+
+.cat-desc {
+  font-size: 20rpx;
+  color: #7d8494;
+  margin-top: 6rpx;
+}
+
+.today-line {
+  color: #57d0a4;
+  font-size: 26rpx;
+}
+
+.disclaimer {
+  padding: 0 24rpx 48rpx;
+  line-height: 1.7;
+}
