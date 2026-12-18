@@ -20,14 +20,18 @@ Page({
   },
 
   onLoad() {
+    this.refreshToday()
+  },
+
+  onShow() {
+    this.refreshToday()
+  },
+
+  refreshToday() {
     const stats = app.globalData.stats
     const today = this.formatDate(new Date())
     const d = (stats.days && stats.days[today]) || {}
     this.setData({ todayGames: d.games || 0, todayActions: d.actions || 0 })
-  },
-
-  onShow() {
-    this.onLoad()
   },
 
   pickDuration(e) {

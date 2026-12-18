@@ -42,7 +42,7 @@ Page({
       .exec(res => {
         const { node, width, height } = res[0]
         const canvas = node
-        const dpr = wx.getSystemInfoSync().pixelRatio || 2
+        const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2
         canvas.width = width * dpr
         canvas.height = height * dpr
         this.canvas = canvas
