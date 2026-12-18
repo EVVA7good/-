@@ -284,15 +284,15 @@ Page({
     const ctx = cv.ctx
     const w = cv.w, h = cv.h
     ctx.clearRect(0, 0, w, h)
-    const u = Math.min(w / 130, h / 110)
+    const u = Math.min(w / 130, (h - 6) / 100)
     const color = cv.flex ? cv.color : '#7d8494'
     ctx.save()
     if (cv.mirror) {
       ctx.translate(w, 0)
       ctx.scale(-1, 1)
     }
-    const ax = w * 0.3
-    const ay = h * 0.3
+    const ax = w * 0.32
+    const ay = h - 4 - 20 * u
     ctx.strokeStyle = color
     ctx.fillStyle = color
     ctx.lineCap = 'round'
@@ -300,7 +300,7 @@ Page({
 
     ctx.lineWidth = Math.max(2.5, u * 5)
     ctx.beginPath()
-    ctx.moveTo(ax - u * 6, ay - u * 62)
+    ctx.moveTo(ax - u * 7, -6)
     ctx.quadraticCurveTo(ax + u * 2, ay - u * 30, ax, ay)
     ctx.stroke()
 
@@ -338,8 +338,8 @@ Page({
     if (a < -0.3) {
       ctx.lineWidth = Math.max(2, u * 3.5)
       const x = toeX + u * 2
-      const y1 = toeY - u * 16
-      const y2 = toeY - u * 40
+      const y1 = toeY - u * 14
+      const y2 = toeY - u * 34
       ctx.beginPath()
       ctx.moveTo(x, y1)
       ctx.lineTo(x, y2)
