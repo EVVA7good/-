@@ -22,7 +22,14 @@
   <canvas id="game" type="2d" class="game-canvas"></canvas>
 
   <view class="foot-area">
-    <view class="foot-ph">动作示意区 · 简笔画勾脚尖图（后续接入）</view>
+    <view class="foot-slot {{footL ? 'foot-on-l' : ''}}">
+      <canvas id="footL" type="2d" class="foot-img" disable-scroll="{{true}}"></canvas>
+      <view class="foot-tag">左脚 · {{footL ? '勾脚尖' : '放松'}}</view>
+    </view>
+    <view class="foot-slot {{footR ? 'foot-on-r' : ''}}">
+      <canvas id="footR" type="2d" class="foot-img" disable-scroll="{{true}}"></canvas>
+      <view class="foot-tag">右脚 · {{footR ? '勾脚尖' : '放松'}}</view>
+    </view>
   </view>
 
   <view wx:if="{{ended}}" class="overlay">

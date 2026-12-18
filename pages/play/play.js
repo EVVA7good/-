@@ -52,6 +52,8 @@ Page({
     bpm: 90,
     actionText: '放松',
     actionColor: '#7d8494',
+    footL: false,
+    footR: false,
     doneCount: 0,
     totalCount: 0,
     remainSec: 180,
@@ -80,10 +82,40 @@ Page({
   },
 
   onReady() {
-    this.setupCanvas(0)
+    if (!this.setupStarted) {
+      this.setupStarted = true
+      this.setupCanvas(0)
+    }
+    this.setupFootCanvases()
+  },
+
+  setupFootCanvases() {
+    if (this.footGen && this.footGen === this.pageGen) return
+    this.footGen = this.pageGen || 1
+    const query = wx.createSelectorQuery()
+    query.select('#footL').fields({ node: true, size: true })
+    query.select('#footR').fields({ node: true, size: true })
+    query.exec(res => {
+      const mk = (r, mirror, color) => {
+        if (!r || !r.node || !r.width || !r.height) return null
+        const canvas = r.node
+        const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2
+        canvas.width = r.width * dpr
+        canvas.height = r.height * dpr
+        const ctx = canvas.getContext('2d')
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.scale(dpr, dpr)
+        return { ctx, w: r.width, h: r.height, mirror, color, angle: 0, drawnAngle: 99 }
+      }
+      this.footCv = {
+        L: mk(res[0], false, '#57d0a4'),
+        R: mk(res[1], true, '#3ea8dc')
+      }
+    })
   },
 
   setupCanvas(attempt) {
+    const gen = this.pageGen = (this.pageGen || 0) + 1
     const query = wx.createSelectorQuery()
     query.select('#game')
       .fields({ node: true, size: true })
@@ -91,11 +123,12 @@ Page({
         const r = res && res[0]
         if (!r || !r.node || !r.width || !r.height) {
           console.warn('[play] canvas 尺寸无效，重试', attempt, r && r.width, r && r.height)
-          if (attempt < 5) {
+          if (attempt < 5 && gen === this.pageGen) {
             setTimeout(() => this.setupCanvas(attempt + 1), 300)
           }
           return
         }
+        if (gen !== this.pageGen) return
         const { node, width, height } = r
         const canvas = node
         const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2
@@ -103,6 +136,7 @@ Page({
         canvas.height = height * dpr
         this.canvas = canvas
         this.ctx = canvas.getContext('2d')
+        this.ctx.setTransform(1, 0, 0, 1, 0, 0)
         this.ctx.scale(dpr, dpr)
         this.W = width
         this.H = height
@@ -116,6 +150,13 @@ Page({
         this.startTime = Date.now()
         this.pausedAt = null
         this.flash = [0, 0]
+        this.everReady = true
+        this.stopped = false
+        this.errStreak = 0
+        if (this.rafId && this.canvas) {
+          this.canvas.cancelAnimationFrame(this.rafId)
+          this.rafId = null
+        }
         console.log('[play] canvas ready', width, 'x', height, 'speed', this.speed, 'blocks', this.blocks.length)
         this.loop()
       })
@@ -130,12 +171,24 @@ Page({
       this.startTime += Date.now() - this.pausedAt
       this.pausedAt = null
     }
+    // 热重载会走 onUnload 取消动画再重新 onLoad，但 onReady 可能不再触发，这里兜底
+    if (this.everReady && (this.stopped || !this.rafId)) {
+      this.setupCanvas(0)
+      this.setupFootCanvases()
+    } else if (!this.setupStarted) {
+      this.setupStarted = true
+      this.setupCanvas(0)
+      this.setupFootCanvases()
+    }
   },
 
   onUnload() {
+    this.pageGen = (this.pageGen || 0) + 1
+    this.stopped = true
     if (this.canvas && this.rafId) {
       this.canvas.cancelAnimationFrame(this.rafId)
     }
+    this.rafId = null
   },
 
   buildChart() {
@@ -154,13 +207,14 @@ Page({
         const t = (beatIdx + s) * beat
         if (t < longUntil) continue
         if (!e) continue
+        let len
         if (e.k === 'L') {
-          const len = e.n * beat
+          len = e.n * beat
           blocks.push({ kind: 'long', lane: e.lane, t, len })
           counts.long++
           longUntil = t + len
         } else {
-          const len = Math.min(0.4, beat * 0.55)
+          len = Math.min(0.4, beat * 0.55)
           if (e.k === 'B') {
             blocks.push({ kind: 'both', lane: -1, t, len })
             counts.both++
@@ -184,20 +238,125 @@ Page({
   },
 
   loop() {
-    if (this.fatal) return
+    if (this.stopped) return
     this.rafId = this.canvas.requestAnimationFrame(() => this.loop())
     try {
       const now = this.gnow()
       this.updateAction(now)
+      this.tickFoot()
       this.draw(now)
       this.updateHud(now)
       if (!this.data.ended && now > this.lastNoteEnd) {
         this.finish()
       }
     } catch (err) {
-      this.fatal = true
-      console.error('[play] 渲染循环出错停止:', err)
+      this.errStreak = (this.errStreak || 0) + 1
+      if (this.errStreak <= 3 || this.errStreak % 60 === 0) {
+        console.error('[play] 渲染循环出错:', err)
+      }
+      if (this.errStreak > 120) {
+        this.stopped = true
+      }
     }
+  },
+
+  tickFoot() {
+    if (!this.footCv) return
+    const ANGLE_REST = 0.18
+    const ANGLE_FLEX = -0.85
+    const sides = [
+      ['L', this.data.footL],
+      ['R', this.data.footR]
+    ]
+    for (const [k, flex] of sides) {
+      const cv = this.footCv[k]
+      if (!cv) continue
+      cv.flex = flex
+      cv.angle += ((flex ? ANGLE_FLEX : ANGLE_REST) - cv.angle) * 0.25
+      if (Math.abs(cv.angle - cv.drawnAngle) > 0.004) {
+        this.drawFoot(cv)
+        cv.drawnAngle = cv.angle
+      }
+    }
+  },
+
+  drawFoot(cv) {
+    const ctx = cv.ctx
+    const w = cv.w, h = cv.h
+    ctx.clearRect(0, 0, w, h)
+    const u = Math.min(w / 130, h / 110)
+    const color = cv.flex ? cv.color : '#7d8494'
+    ctx.save()
+    if (cv.mirror) {
+      ctx.translate(w, 0)
+      ctx.scale(-1, 1)
+    }
+    const ax = w * 0.3
+    const ay = h * 0.3
+    ctx.strokeStyle = color
+    ctx.fillStyle = color
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+
+    ctx.lineWidth = Math.max(2.5, u * 5)
+    ctx.beginPath()
+    ctx.moveTo(ax - u * 6, ay - u * 62)
+    ctx.quadraticCurveTo(ax + u * 2, ay - u * 30, ax, ay)
+    ctx.stroke()
+
+    ctx.lineWidth = Math.max(2, u * 3)
+    ctx.beginPath()
+    ctx.moveTo(ax - u * 5, ay - u * 46)
+    ctx.quadraticCurveTo(ax - u * 17, ay - u * 30, ax - u * 9, ay - u * 15)
+    ctx.stroke()
+
+    const a = cv.angle
+    const footLen = u * 58
+    const toeX = ax + Math.cos(a) * footLen
+    const toeY = ay + Math.sin(a) * footLen
+    ctx.lineWidth = Math.max(2.5, u * 5)
+    ctx.beginPath()
+    ctx.moveTo(ax, ay)
+    ctx.quadraticCurveTo(ax + footLen * 0.45, toeY - u * 12, toeX, toeY)
+    ctx.quadraticCurveTo(toeX + u * 7, toeY + u * 2, toeX + u * 2, toeY + u * 10)
+    ctx.quadraticCurveTo(ax + footLen * 0.5, ay + u * 15, ax - u * 10, ay + u * 7)
+    ctx.quadraticCurveTo(ax - u * 15, ay + u * 2, ax, ay)
+    ctx.stroke()
+
+    ctx.lineWidth = Math.max(1.5, u * 2)
+    for (const off of [-2, 3]) {
+      ctx.beginPath()
+      ctx.moveTo(toeX + u * 3, toeY + u * off)
+      ctx.lineTo(toeX + u * 9, toeY + u * (off + Math.sign(off) * 3))
+      ctx.stroke()
+    }
+
+    ctx.beginPath()
+    ctx.arc(ax, ay, u * 4.5, 0, Math.PI * 2)
+    ctx.fill()
+
+    if (a < -0.3) {
+      ctx.lineWidth = Math.max(2, u * 3.5)
+      const x = toeX + u * 2
+      const y1 = toeY - u * 16
+      const y2 = toeY - u * 40
+      ctx.beginPath()
+      ctx.moveTo(x, y1)
+      ctx.lineTo(x, y2)
+      ctx.moveTo(x - u * 5, y2 + u * 7)
+      ctx.lineTo(x, y2)
+      ctx.lineTo(x + u * 5, y2 + u * 7)
+      ctx.stroke()
+    } else {
+      ctx.lineWidth = Math.max(1.5, u * 2)
+      ctx.setLineDash([u * 6, u * 7])
+      ctx.beginPath()
+      ctx.moveTo(ax - u * 22, ay + u * 20)
+      ctx.lineTo(ax + footLen + u * 14, ay + u * 20)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+    ctx.restore()
   },
 
   blockKey(b) {
@@ -208,18 +367,32 @@ Page({
   updateAction(now) {
     let active = null
     let done = 0
+    let flexL = false
+    let flexR = false
     for (const b of this.blocks) {
       if (now >= b.t + b.len) {
         done++
-      } else if (now >= b.t && (!active || b.t > active.t)) {
-        active = b
+      } else if (now >= b.t) {
+        if (!active || b.t > active.t) active = b
+        if (b.kind === 'both') {
+          flexL = true
+          flexR = true
+        } else if (b.lane === 0) {
+          flexL = true
+        } else {
+          flexR = true
+        }
       }
     }
+    const patch = {}
+    if (flexL !== this.data.footL) patch.footL = flexL
+    if (flexR !== this.data.footR) patch.footR = flexR
     const key = active ? this.blockKey(active) : 'rest'
     if (key !== this.activeKey) {
       this.activeKey = key
       const [text, color] = ACTION_TEXT[key]
-      this.setData({ actionText: text, actionColor: color })
+      patch.actionText = text
+      patch.actionColor = color
       if (active) {
         if (active.kind === 'both') {
           this.flash[0] = 0.7
@@ -234,7 +407,10 @@ Page({
     }
     if (done !== this.doneCount) {
       this.doneCount = done
-      this.setData({ doneCount: done })
+      patch.doneCount = done
+    }
+    if (Object.keys(patch).length) {
+      this.setData(patch)
     }
   },
 

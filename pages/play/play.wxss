@@ -81,19 +81,39 @@
 
 .foot-area {
   flex: 1;
-  padding: 20rpx 32rpx 40rpx;
+  padding: 16rpx 32rpx 24rpx;
   display: flex;
+  gap: 24rpx;
 }
 
-.foot-ph {
+.foot-slot {
   flex: 1;
   border: 2rpx dashed #2c3446;
   border-radius: 20rpx;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #5a6274;
+  padding: 8rpx 0;
+  transition: border-color 0.15s;
+}
+
+.foot-on-l {
+  border-color: #57d0a4;
+}
+
+.foot-on-r {
+  border-color: #3ea8dc;
+}
+
+.foot-img {
+  width: 100%;
+  height: 240rpx;
+}
+
+.foot-tag {
   font-size: 24rpx;
+  color: #7d8494;
 }
 
 .overlay {
