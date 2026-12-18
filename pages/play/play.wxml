@@ -2,11 +2,10 @@
   <view class="hud">
     <view class="hud-left">
       <view class="hud-level">{{levelName}} · {{bpm}} BPM</view>
-      <view class="hud-action">当前动作：勾脚尖</view>
+      <view class="hud-action">踝泵 · 勾脚尖</view>
     </view>
     <view class="hud-mid">
-      <view class="combo combo-on">{{hitCount}}</view>
-      <view class="combo-label">勾脚尖</view>
+      <view class="action-state" style="color: {{actionColor}}">{{actionText}}</view>
     </view>
     <view class="hud-right">
       <view class="remain">{{remainSec}}s</view>
@@ -18,23 +17,21 @@
     <view class="progress-bar" style="width: {{progress * 100}}%"></view>
   </view>
 
-  <view class="tips">方块滚到哪个半屏就动哪只脚 · 点到方块记一次 · 长块按住到走完 · 跟不上也不扣分</view>
+  <view class="tips">块到线就做：短块快勾一下 · 长块保持勾住 · 空档放松 · 不用碰屏幕</view>
 
-  <canvas
-    id="game"
-    type="2d"
-    class="game-canvas"
-    catchtouchstart="onTouchStart"
-    catchtouchend="onTouchEnd"
-  ></canvas>
+  <canvas id="game" type="2d" class="game-canvas"></canvas>
+
+  <view class="foot-area">
+    <view class="foot-ph">动作示意区 · 简笔画勾脚尖图（后续接入）</view>
+  </view>
 
   <view wx:if="{{ended}}" class="overlay">
     <view class="overlay-card">
       <view class="overlay-title">本局完成</view>
-      <view class="result-row">勾脚尖 {{result.hit}} / {{result.total}} 次 · Perfect {{result.perfect}}</view>
-      <view class="result-row">跟上率 {{result.rate}}%</view>
+      <view class="result-row">共 {{result.total}} 个动作：快勾 {{result.short}} · 保持 {{result.long}} · 双脚 {{result.both}}</view>
+      <view class="result-row">用时 {{result.mins}} 分 {{result.s}} 秒</view>
       <button class="btn-primary overlay-btn" bindtap="goHome">返回首页</button>
-      <view class="muted">连续久坐别忘了起来倒杯水</view>
+      <view class="muted">跟练结束，起来倒杯水吧</view>
     </view>
   </view>
 </view>
