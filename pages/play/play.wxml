@@ -18,7 +18,7 @@
     <view class="progress-bar" style="width: {{progress * 100}}%"></view>
   </view>
 
-  <view class="tips">圆点 = 单次勾脚尖 · 长条 = 保持勾住到条尾再放松</view>
+  <view class="tips">音符踩在节拍线上 · 圆点 = 单次勾脚尖 · 长条 = 按住屏幕勾到条尾</view>
 
   <canvas
     id="game"
@@ -31,7 +31,7 @@
   <view wx:if="{{ended}}" class="overlay">
     <view class="overlay-card">
       <view class="overlay-title">本局完成</view>
-      <view class="result-row">勾脚尖 {{result.hit}} / {{result.total}} 次</view>
+      <view class="result-row">勾脚尖 {{result.hit}} / {{result.total}} 次 · Perfect {{result.perfect}}</view>
       <view class="result-row">完成率 {{result.rate}}%</view>
       <view class="result-row">最长连击 {{result.maxCombo}}</view>
       <button class="btn-primary overlay-btn" bindtap="goHome">返回首页</button>
