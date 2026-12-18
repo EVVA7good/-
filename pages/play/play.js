@@ -1,6 +1,6 @@
 const app = getApp()
 
-const FIRST_BEAT = 8   // 前 8 拍留给 3-2-1-GO 倒数
+const FIRST_BEAT = 4   // 第 4 拍出第一个块；前 4 拍是 3-2-1-GO 倒数
 
 const S = lane => ({ k: 'S', lane })
 const B = { k: 'B' }
@@ -70,6 +70,7 @@ Page({
     this.doneCount = 0
     this.activeKey = 'rest'
     this.buildChart()
+    console.log('[play] 谱面', this.levelName, this.bpm, 'BPM，块数', this.blocks.length, '时长', this.lastNoteEnd.toFixed(1) + 's')
     this.setData({
       levelName: this.levelName,
       bpm: this.bpm,
@@ -79,11 +80,23 @@ Page({
   },
 
   onReady() {
+    this.setupCanvas(0)
+  },
+
+  setupCanvas(attempt) {
     const query = wx.createSelectorQuery()
     query.select('#game')
       .fields({ node: true, size: true })
       .exec(res => {
-        const { node, width, height } = res[0]
+        const r = res && res[0]
+        if (!r || !r.node || !r.width || !r.height) {
+          console.warn('[play] canvas 尺寸无效，重试', attempt, r && r.width, r && r.height)
+          if (attempt < 5) {
+            setTimeout(() => this.setupCanvas(attempt + 1), 300)
+          }
+          return
+        }
+        const { node, width, height } = r
         const canvas = node
         const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2
         canvas.width = width * dpr
@@ -103,6 +116,7 @@ Page({
         this.startTime = Date.now()
         this.pausedAt = null
         this.flash = [0, 0]
+        console.log('[play] canvas ready', width, 'x', height, 'speed', this.speed, 'blocks', this.blocks.length)
         this.loop()
       })
   },
@@ -170,13 +184,19 @@ Page({
   },
 
   loop() {
+    if (this.fatal) return
     this.rafId = this.canvas.requestAnimationFrame(() => this.loop())
-    const now = this.gnow()
-    this.updateAction(now)
-    this.draw(now)
-    this.updateHud(now)
-    if (!this.data.ended && now > this.lastNoteEnd) {
-      this.finish()
+    try {
+      const now = this.gnow()
+      this.updateAction(now)
+      this.draw(now)
+      this.updateHud(now)
+      if (!this.data.ended && now > this.lastNoteEnd) {
+        this.finish()
+      }
+    } catch (err) {
+      this.fatal = true
+      console.error('[play] 渲染循环出错停止:', err)
     }
   },
 
@@ -253,7 +273,7 @@ Page({
     const pulse = Math.max(0, 1 - beatPhase * 2.5)
 
     if (now < this.firstNoteTime - beat * 0.1) {
-      const idx = Math.floor(now / beat) - 4
+      const idx = Math.floor(now / beat)
       if (idx >= 0 && idx < 4) {
         ctx.fillStyle = `rgba(232,234,240,${1 - beatPhase * 0.75})`
         ctx.font = `bold ${Math.round(56 + 18 * (1 - beatPhase))}px sans-serif`
