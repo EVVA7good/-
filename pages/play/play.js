@@ -473,13 +473,17 @@ Page({
         grad.addColorStop(0, this.laneColor[0])
         grad.addColorStop(1, this.laneColor[1])
         ctx.fillStyle = grad
-        this.roundRect(gap, Math.max(rect.top, -10), W - gap * 2, rect.h, Math.min(10, rect.h / 2))
+        const top = Math.max(rect.top, -10)
+        const bh = rect.bottom - top
+        this.roundRect(gap, top, W - gap * 2, bh, Math.min(10, bh / 2))
         ctx.fill()
       } else {
         const x = b.lane * laneW + gap
         const w = laneW - gap * 2
         ctx.fillStyle = this.laneColor[b.lane]
-        this.roundRect(x, Math.max(rect.top, -10), w, rect.h, Math.min(10, rect.h / 2))
+        const top = Math.max(rect.top, -10)
+        const bh = rect.bottom - top
+        this.roundRect(x, top, w, bh, Math.min(10, bh / 2))
         ctx.fill()
       }
       ctx.globalAlpha = 1
