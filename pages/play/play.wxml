@@ -5,8 +5,8 @@
       <view class="hud-action">当前动作：勾脚尖</view>
     </view>
     <view class="hud-mid">
-      <view class="combo {{combo > 0 ? 'combo-on' : ''}}">{{combo}}</view>
-      <view class="combo-label">连击</view>
+      <view class="combo combo-on">{{hitCount}}</view>
+      <view class="combo-label">勾脚尖</view>
     </view>
     <view class="hud-right">
       <view class="remain">{{remainSec}}s</view>
@@ -18,7 +18,7 @@
     <view class="progress-bar" style="width: {{progress * 100}}%"></view>
   </view>
 
-  <view class="tips">点亮的方块在哪条道就动哪只脚（左脚/右脚交替）· 长块按住到走完 · 空白处别乱点</view>
+  <view class="tips">方块滚到哪个半屏就动哪只脚 · 点到方块记一次 · 长块按住到走完 · 跟不上也不扣分</view>
 
   <canvas
     id="game"
@@ -32,8 +32,7 @@
     <view class="overlay-card">
       <view class="overlay-title">本局完成</view>
       <view class="result-row">勾脚尖 {{result.hit}} / {{result.total}} 次 · Perfect {{result.perfect}}</view>
-      <view class="result-row">完成率 {{result.rate}}%</view>
-      <view class="result-row">最长连击 {{result.maxCombo}}</view>
+      <view class="result-row">跟上率 {{result.rate}}%</view>
       <button class="btn-primary overlay-btn" bindtap="goHome">返回首页</button>
       <view class="muted">连续久坐别忘了起来倒杯水</view>
     </view>

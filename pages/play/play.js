@@ -12,8 +12,6 @@ Page({
   data: {
     levelName: '舒缓',
     bpm: 90,
-    combo: 0,
-    maxCombo: 0,
     hitCount: 0,
     totalCount: 0,
     remainSec: 180,
@@ -29,7 +27,6 @@ Page({
     this.levelName = options.level || '舒缓'
     this.beatSec = 60 / this.bpm
     this.notes = []
-    this.combo = 0
     this.hitCount = 0
     this.perfectCount = 0
     this.buildChart()
@@ -56,16 +53,16 @@ Page({
         this.ctx.scale(dpr, dpr)
         this.W = width
         this.H = height
-        this.laneW = width / 4
-        this.tileH = this.laneW
+        this.laneW = width / 2
+        this.tileH = this.laneW * 0.55
         this.speed = this.tileH / this.beatSec
         this.deadlineY = height * 0.88
-        this.laneFoot = ['左脚', '右脚', '左脚', '右脚']
-        this.laneColor = ['#57d0a4', '#3ea8dc', '#57d0a4', '#3ea8dc']
+        this.laneFoot = ['左脚', '右脚']
+        this.laneColor = ['#57d0a4', '#3ea8dc']
         this.startTime = Date.now()
         this.pausedAt = null
         this.holdingId = -1
-        this.flash = [0, 0, 0, 0]
+        this.flash = [0, 0]
         this.floats = []
         this.rings = []
         this.loop()
@@ -95,45 +92,34 @@ Page({
     const notes = []
     const endT = this.duration - 2
     let t = FIRST_BEAT * beat
-    let lastLane = -1
+    let lastLane = Math.random() < 0.5 ? 0 : 1
     let longUntil = -1
     let lastEnd = 0
     while (t < endT) {
-      if (t < longUntil) {
-        t += beat
-        continue
-      }
-      const lane = this.pickLane(lastLane)
-      if (Math.random() < cfg.longChance) {
-        const len = cfg.longBeats * beat
-        notes.push({ lane, long: true, t, len, state: 'idle' })
-        longUntil = t + len
-        lastEnd = Math.max(lastEnd, t + len)
-        lastLane = lane
-      } else if (Math.random() < cfg.doubleChance) {
-        const lane2 = this.pickLane(lane)
-        notes.push({ lane, long: false, t, len: beat, state: 'idle' })
-        notes.push({ lane: lane2, long: false, t, len: beat, state: 'idle' })
-        lastLane = lane
-        lastEnd = Math.max(lastEnd, t + beat)
-      } else {
-        notes.push({ lane, long: false, t, len: beat, state: 'idle' })
-        lastLane = lane
-        lastEnd = Math.max(lastEnd, t + beat)
+      if (t >= longUntil) {
+        const lane = Math.random() < 0.75 ? 1 - lastLane : lastLane
+        if (Math.random() < cfg.longChance) {
+          const len = cfg.longBeats * beat
+          notes.push({ lane, long: true, t, len, state: 'idle' })
+          longUntil = t + len
+          lastLane = lane
+          lastEnd = Math.max(lastEnd, t + len)
+        } else if (Math.random() < cfg.doubleChance) {
+          notes.push({ lane, long: false, t, len: beat, state: 'idle' })
+          notes.push({ lane: 1 - lane, long: false, t, len: beat, state: 'idle' })
+          lastLane = lane
+          lastEnd = Math.max(lastEnd, t + beat)
+        } else {
+          notes.push({ lane, long: false, t, len: beat, state: 'idle' })
+          lastLane = lane
+          lastEnd = Math.max(lastEnd, t + beat)
+        }
       }
       t += beat
     }
     this.notes = notes
     this.lastNoteEnd = lastEnd + 1.2
     this.firstNoteTime = FIRST_BEAT * beat
-  },
-
-  pickLane(exclude) {
-    let lane = Math.floor(Math.random() * 4)
-    if (lane === exclude) {
-      lane = (lane + 1 + Math.floor(Math.random() * 3)) % 4
-    }
-    return lane
   },
 
   gnow() {
@@ -143,7 +129,7 @@ Page({
   loop() {
     this.rafId = this.canvas.requestAnimationFrame(() => this.loop())
     const now = this.gnow()
-    this.judgeMisses(now)
+    this.judgePass(now)
     this.draw(now)
     this.updateHud(now)
     if (!this.data.ended && now > this.lastNoteEnd) {
@@ -157,19 +143,14 @@ Page({
     return { top: bottomY - h, bottom: bottomY, h }
   },
 
-  judgeMisses(now) {
+  judgePass(now) {
     for (const n of this.notes) {
-      const exitSlack = n.long ? 0.4 * n.len : n.len
-      if (n.state === 'idle' && now > n.t + exitSlack) {
-        n.state = 'miss'
-        n.missAt = now
-        this.pushFloat('Miss', n.lane, '#e0566b')
-        this.breakCombo()
+      if (n.state === 'idle' && now > n.t + n.len) {
+        n.state = 'gone'
       } else if (n.state === 'holding' && now > n.t + n.len) {
         n.state = 'done'
         this.holdingId = -1
         this.pushFloat('完成', n.lane, this.laneColor[n.lane])
-        this.countHit()
       }
     }
   },
@@ -194,28 +175,19 @@ Page({
     ctx.fillStyle = '#12151f'
     ctx.fillRect(0, 0, W, H)
 
-    for (let l = 0; l < 4; l++) {
+    for (let l = 0; l < 2; l++) {
       if (this.flash[l] <= 0) continue
       ctx.fillStyle = `rgba(87,208,164,${this.flash[l] * 0.16})`
       ctx.fillRect(l * laneW, 0, laneW, H)
       this.flash[l] = Math.max(0, this.flash[l] - 0.05)
     }
-    for (const w of this.wrongFlash || []) {
-      if (w.a <= 0) continue
-      ctx.fillStyle = `rgba(224,86,107,${w.a * 0.2})`
-      ctx.fillRect(w.lane * laneW, 0, laneW, H)
-      w.a -= 0.06
-    }
-    this.wrongFlash = (this.wrongFlash || []).filter(w => w.a > 0)
 
     ctx.strokeStyle = 'rgba(255,255,255,0.06)'
     ctx.lineWidth = 1
-    for (let l = 1; l < 4; l++) {
-      ctx.beginPath()
-      ctx.moveTo(l * laneW, 0)
-      ctx.lineTo(l * laneW, H)
-      ctx.stroke()
-    }
+    ctx.beginPath()
+    ctx.moveTo(laneW, 0)
+    ctx.lineTo(laneW, H)
+    ctx.stroke()
 
     const beatPhase = (now % beat) / beat
     const pulse = Math.max(0, 1 - beatPhase * 2.5)
@@ -242,14 +214,13 @@ Page({
     ctx.shadowBlur = 0
 
     ctx.fillStyle = 'rgba(255,255,255,0.3)'
-    ctx.font = '12px sans-serif'
+    ctx.font = '13px sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
-    for (let l = 0; l < 4; l++) {
-      ctx.fillText(this.laneFoot[l], (l + 0.5) * laneW, this.deadlineY + 22)
-    }
+    ctx.fillText('左脚', laneW * 0.5, this.deadlineY + 22)
+    ctx.fillText('右脚', laneW * 1.5, this.deadlineY + 22)
 
-    const gap = 5
+    const gap = 6
     for (const n of this.notes) {
       const rect = this.tileRect(n, now)
       if (rect.bottom < -10 || rect.top > H + 10) continue
@@ -257,12 +228,10 @@ Page({
       const w = laneW - gap * 2
       const color = this.laneColor[n.lane]
 
-      if (n.state === 'miss') {
-        const age = now - (n.missAt || 0)
-        if (age > 0.4) continue
-        ctx.globalAlpha = 0.5 * (1 - age / 0.4)
-        ctx.fillStyle = '#e0566b'
-        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 10)
+      if (n.state === 'gone') {
+        ctx.fillStyle = color
+        ctx.globalAlpha = 0.12
+        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 12)
         ctx.fill()
         ctx.globalAlpha = 1
         continue
@@ -270,26 +239,26 @@ Page({
 
       if (n.state === 'idle') {
         ctx.fillStyle = '#e8eaf0'
-        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 10)
+        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 12)
         ctx.fill()
         ctx.fillStyle = color
-        this.roundRect(x, rect.bottom - 8, w, 8, 4)
+        this.roundRect(x, rect.bottom - 9, w, 9, 4)
         ctx.fill()
       } else if (n.state === 'hit' || n.state === 'done') {
         ctx.fillStyle = color
         ctx.globalAlpha = 0.3
-        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 10)
+        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 12)
         ctx.fill()
         ctx.globalAlpha = 1
       } else if (n.state === 'holding') {
         ctx.fillStyle = color
         ctx.globalAlpha = 0.35
-        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 10)
+        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 12)
         ctx.fill()
         ctx.globalAlpha = 1
         ctx.strokeStyle = '#fff'
         ctx.lineWidth = 2 + 2 * pulse
-        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 10)
+        this.roundRect(x, Math.max(rect.top, -10), w, Math.min(rect.h, H + 10), 12)
         ctx.stroke()
       }
     }
@@ -345,32 +314,24 @@ Page({
     const touch = e.touches[0]
     const x = touch.x
     const y = touch.y
-    const lane = Math.min(3, Math.max(0, Math.floor(x / this.laneW)))
+    const lane = x < this.laneW ? 0 : 1
     const now = this.gnow()
 
     let target = null
     for (const n of this.notes) {
-      if (n.lane !== lane) continue
-      if (n.state === 'holding') return
-      if (n.state !== 'idle') continue
+      if (n.lane !== lane || n.state !== 'idle') continue
       const rect = this.tileRect(n, now)
       if (y >= rect.top - 24 && y <= rect.bottom + 24) {
         target = n
         break
       }
     }
-
-    if (!target) {
-      this.wrongFlash = this.wrongFlash || []
-      this.wrongFlash.push({ lane, a: 1 })
-      this.pushFloat('误触', lane, '#e0566b')
-      this.breakCombo()
-      return
-    }
+    if (!target) return
 
     if (target.long) {
       target.state = 'holding'
       this.holdingId = this.notes.indexOf(target)
+      this.countHit()
       this.flash[lane] = 1
     } else {
       target.state = 'hit'
@@ -390,31 +351,15 @@ Page({
   onTouchEnd() {
     if (this.holdingId < 0) return
     const n = this.notes[this.holdingId]
-    const now = this.gnow()
     this.holdingId = -1
-    if (n && n.state === 'holding' && now < n.t + n.len - 0.3) {
-      n.state = 'miss'
-      n.missAt = now
-      this.pushFloat('Miss', n.lane, '#e0566b')
-      this.breakCombo()
+    if (n && n.state === 'holding') {
+      n.state = 'hit'
     }
   },
 
   countHit() {
-    this.combo++
     this.hitCount++
-    this.setData({
-      combo: this.combo,
-      hitCount: this.hitCount,
-      maxCombo: Math.max(this.data.maxCombo, this.combo)
-    })
-  },
-
-  breakCombo() {
-    if (this.combo > 0) {
-      this.combo = 0
-      this.setData({ combo: 0 })
-    }
+    this.setData({ hitCount: this.hitCount })
   },
 
   toggleVibrate() {
@@ -428,7 +373,7 @@ Page({
     }
     const total = this.notes.length
     const rate = total ? Math.round((this.hitCount / total) * 100) : 0
-    const result = { total, hit: this.hitCount, rate, maxCombo: this.data.maxCombo, perfect: this.perfectCount }
+    const result = { total, hit: this.hitCount, rate, perfect: this.perfectCount }
     this.saveStats(result.hit)
     this.setData({ ended: true, result })
   },
