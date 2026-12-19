@@ -62,6 +62,18 @@ const SFX_SRC = {
   both: '/audio/hit-both.wav'
 }
 
+const BG_RGB = [16, 19, 27]
+const LANE_RGB = [[87, 208, 164], [62, 168, 220]]
+
+// 部分安卓 XWeb 的 canvas 2d 会把 rgba 半透明填充画成实心（低透明度整片变纯色），
+// 所有半透明效果一律预先混色到背景色，只用不透明颜色绘制
+function mix(rgb, a) {
+  const r = Math.round(BG_RGB[0] + (rgb[0] - BG_RGB[0]) * a)
+  const g = Math.round(BG_RGB[1] + (rgb[1] - BG_RGB[1]) * a)
+  const b = Math.round(BG_RGB[2] + (rgb[2] - BG_RGB[2]) * a)
+  return 'rgb(' + r + ',' + g + ',' + b + ')'
+}
+
 Page({
   data: {
     levelName: '舒缓',
@@ -205,9 +217,6 @@ Page({
         this.lineY = height * 0.72
         const cfg = LEVEL_CFG[this.levelName] || LEVEL_CFG['舒缓']
         this.speed = this.lineY / cfg.ahead
-        this.laneFoot = ['左脚', '右脚']
-        this.laneColor = ['#57d0a4', '#3ea8dc']
-        this.bothColor = '#a78bfa'
         this.startTime = Date.now()
         this.pausedAt = null
         this.flash = [0, 0]
@@ -594,23 +603,23 @@ Page({
     const ctx = this.ctx
     const W = this.W, H = this.H, laneW = this.laneW
     const beat = this.beatSec
-    // 不透明铺底：安卓真机 canvas 2d 透明区会露出未初始化 GPU 缓冲（绿屏）
+    // 每帧不透明铺底 + 全程只用预混不透明色：安卓 XWeb 上 canvas 透明区和 rgba 半透明填充都不可靠
     ctx.fillStyle = '#10131b'
     ctx.fillRect(0, 0, W, H)
 
-    ctx.fillStyle = 'rgba(87,208,164,0.03)'
+    ctx.fillStyle = mix(LANE_RGB[0], 0.03)
     ctx.fillRect(0, 0, laneW, H)
-    ctx.fillStyle = 'rgba(62,168,220,0.03)'
+    ctx.fillStyle = mix(LANE_RGB[1], 0.03)
     ctx.fillRect(laneW, 0, laneW, H)
 
     for (let l = 0; l < 2; l++) {
       if (this.flash[l] <= 0) continue
-      ctx.fillStyle = `rgba(87,208,164,${this.flash[l] * 0.14})`
+      ctx.fillStyle = mix(LANE_RGB[l], this.flash[l] * 0.14)
       ctx.fillRect(l * laneW, 0, laneW, H)
       this.flash[l] = Math.max(0, this.flash[l] - 0.05)
     }
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+    ctx.strokeStyle = mix([255, 255, 255], 0.06)
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(laneW, 0)
@@ -623,7 +632,7 @@ Page({
     if (now < this.firstNoteTime - beat * 0.1) {
       const idx = Math.floor(now / beat)
       if (idx >= 0 && idx < 4) {
-        ctx.fillStyle = `rgba(232,234,240,${1 - beatPhase * 0.75})`
+        ctx.fillStyle = mix([232, 234, 240], 1 - beatPhase * 0.75)
         ctx.font = `bold ${Math.round(56 + 18 * (1 - beatPhase))}px sans-serif`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -638,12 +647,11 @@ Page({
       const fadeStart = b.t + b.len
       const alpha = now > fadeStart ? Math.max(0, 1 - (now - fadeStart) / 0.6) : 1
       if (alpha <= 0) continue
-      ctx.globalAlpha = alpha
 
       if (b.kind === 'both') {
         const grad = ctx.createLinearGradient(gap, 0, W - gap, 0)
-        grad.addColorStop(0, this.laneColor[0])
-        grad.addColorStop(1, this.laneColor[1])
+        grad.addColorStop(0, mix(LANE_RGB[0], alpha))
+        grad.addColorStop(1, mix(LANE_RGB[1], alpha))
         ctx.fillStyle = grad
         const top = Math.max(rect.top, -10)
         const bh = rect.bottom - top
@@ -652,34 +660,36 @@ Page({
       } else {
         const x = b.lane * laneW + gap
         const w = laneW - gap * 2
-        ctx.fillStyle = this.laneColor[b.lane]
+        ctx.fillStyle = mix(LANE_RGB[b.lane], alpha)
         const top = Math.max(rect.top, -10)
         const bh = rect.bottom - top
         this.roundRect(x, top, w, bh, Math.min(10, bh / 2))
         ctx.fill()
       }
-      ctx.globalAlpha = 1
 
       if (now >= b.t && now <= b.t + b.len) {
         const x0 = b.kind === 'both' ? gap : b.lane * laneW + gap
         const w0 = b.kind === 'both' ? W - gap * 2 : laneW - gap * 2
-        ctx.fillStyle = 'rgba(255,255,255,0.9)'
+        ctx.fillStyle = mix([255, 255, 255], 0.9)
         this.roundRect(x0, this.lineY - 4, w0, 8, 4)
         ctx.fill()
       }
     }
 
-    ctx.strokeStyle = `rgba(87,208,164,${0.5 + 0.5 * pulse})`
-    ctx.lineWidth = 3 + 2 * pulse
-    ctx.shadowColor = 'rgba(87,208,164,0.8)'
-    ctx.shadowBlur = 8 + 16 * pulse
+    ctx.strokeStyle = mix(LANE_RGB[0], 0.25 + 0.25 * pulse)
+    ctx.lineWidth = 7 + 6 * pulse
     ctx.beginPath()
     ctx.moveTo(0, this.lineY)
     ctx.lineTo(W, this.lineY)
     ctx.stroke()
-    ctx.shadowBlur = 0
+    ctx.strokeStyle = mix(LANE_RGB[0], 0.7 + 0.3 * pulse)
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(0, this.lineY)
+    ctx.lineTo(W, this.lineY)
+    ctx.stroke()
 
-    ctx.fillStyle = 'rgba(255,255,255,0.3)'
+    ctx.fillStyle = mix([255, 255, 255], 0.3)
     ctx.font = '13px sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
