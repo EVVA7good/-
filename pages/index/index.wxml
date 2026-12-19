@@ -31,7 +31,7 @@
     </view>
 
     <button class="btn-primary start-btn" bindtap="startGame">摸鱼一局</button>
-    <view class="muted center">全程坐姿 · 静音 · 同事看不出你在锻炼</view>
+    <view class="muted center">全程坐姿 · 可静音 · 同事看不出你在锻炼</view>
   </view>
 
   <view class="card">

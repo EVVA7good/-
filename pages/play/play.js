@@ -46,6 +46,22 @@ const ACTION_TEXT = {
   L1: ['右脚 · 保持勾住', '#3ea8dc']
 }
 
+const BPM_KEYS = [70, 90, 110]
+const bgmSrcFor = bpm => {
+  let best = 90
+  let bestD = Math.abs(bpm - 90)
+  for (const k of BPM_KEYS) {
+    const d = Math.abs(bpm - k)
+    if (d < bestD) { bestD = d; best = k }
+  }
+  return '/audio/bgm-' + best + '.wav'
+}
+const SFX_SRC = {
+  short: '/audio/hit-short.wav',
+  long: '/audio/hit-long.wav',
+  both: '/audio/hit-both.wav'
+}
+
 Page({
   data: {
     levelName: '舒缓',
@@ -59,6 +75,9 @@ Page({
     remainSec: 180,
     progress: 0,
     vibrate: false,
+    musicOn: true,
+    musicVol: 0.5,
+    settingsOpen: false,
     ended: false,
     result: null
   },
@@ -73,11 +92,14 @@ Page({
     this.activeKey = 'rest'
     this.buildChart()
     console.log('[play] 谱面', this.levelName, this.bpm, 'BPM，块数', this.blocks.length, '时长', this.lastNoteEnd.toFixed(1) + 's')
+    const saved = wx.getStorageSync('xd_audio') || {}
     this.setData({
       levelName: this.levelName,
       bpm: this.bpm,
       totalCount: this.blocks.length,
-      remainSec: this.duration
+      remainSec: this.duration,
+      musicOn: saved.on !== 0,
+      musicVol: saved.vol != null ? saved.vol : 0.5
     })
   },
 
@@ -158,18 +180,25 @@ Page({
           this.rafId = null
         }
         console.log('[play] canvas ready', width, 'x', height, 'speed', this.speed, 'blocks', this.blocks.length)
+        this.setupAudio()
         this.loop()
       })
   },
 
   onHide() {
     this.pausedAt = Date.now()
+    if (this.bgmCtx && this.data.musicOn) {
+      this.bgmCtx.pause()
+    }
   },
 
   onShow() {
     if (this.pausedAt) {
       this.startTime += Date.now() - this.pausedAt
       this.pausedAt = null
+    }
+    if (this.bgmCtx && this.data.musicOn && !this.data.ended && this.everReady) {
+      this.bgmCtx.play()
     }
     // 热重载会走 onUnload 取消动画再重新 onLoad，但 onReady 可能不再触发，这里兜底
     if (this.everReady && (this.stopped || !this.rafId)) {
@@ -189,6 +218,91 @@ Page({
       this.canvas.cancelAnimationFrame(this.rafId)
     }
     this.rafId = null
+    this.destroyAudio()
+  },
+
+  setupAudio() {
+    if (this.bgmCtx) return
+    this.bgmCtx = wx.createInnerAudioContext()
+    this.bgmCtx.src = bgmSrcFor(this.bpm)
+    this.bgmCtx.loop = true
+    this.bgmCtx.onError(err => console.error('[play] bgm 加载失败', this.bgmCtx.src, err))
+    this.sfxCtx = {}
+    for (const k of Object.keys(SFX_SRC)) {
+      const c = wx.createInnerAudioContext()
+      c.src = SFX_SRC[k]
+      c.onError(err => console.error('[play] 音效加载失败', c.src, err))
+      this.sfxCtx[k] = c
+    }
+    this.applyAudioState()
+    console.log('[play] audio ready', this.bgmCtx.src, 'on', this.data.musicOn, 'vol', this.data.musicVol)
+  },
+
+  applyAudioState() {
+    const on = this.data.musicOn
+    const vol = this.data.musicVol
+    if (this.bgmCtx) {
+      this.bgmCtx.volume = on ? vol : 0
+      if (on) {
+        if (!this.data.ended) this.bgmCtx.play()
+      } else {
+        this.bgmCtx.pause()
+      }
+    }
+    if (this.sfxCtx) {
+      for (const k of Object.keys(this.sfxCtx)) {
+        this.sfxCtx[k].volume = on ? vol * 0.6 : 0
+      }
+    }
+  },
+
+  playHit(kind) {
+    if (!this.sfxCtx || !this.data.musicOn) return
+    const c = this.sfxCtx[kind] || this.sfxCtx.short
+    try {
+      c.stop()
+      c.play()
+    } catch (err) {
+      console.warn('[play] 音效失败', err)
+    }
+  },
+
+  destroyAudio() {
+    if (this.bgmCtx) {
+      this.bgmCtx.destroy()
+      this.bgmCtx = null
+    }
+    if (this.sfxCtx) {
+      for (const k of Object.keys(this.sfxCtx)) {
+        this.sfxCtx[k].destroy()
+      }
+      this.sfxCtx = null
+    }
+  },
+
+  saveAudioPref() {
+    wx.setStorageSync('xd_audio', {
+      on: this.data.musicOn ? 1 : 0,
+      vol: this.data.musicVol
+    })
+  },
+
+  toggleSettings() {
+    this.setData({ settingsOpen: !this.data.settingsOpen })
+  },
+
+  toggleMusic() {
+    this.setData({ musicOn: !this.data.musicOn })
+    this.applyAudioState()
+    this.saveAudioPref()
+    console.log('[play] music', this.data.musicOn ? 'on' : 'off')
+  },
+
+  onVolChange(e) {
+    const vol = Math.min(1, Math.max(0, e.detail.value / 100))
+    this.setData({ musicVol: vol })
+    this.applyAudioState()
+    this.saveAudioPref()
   },
 
   buildChart() {
@@ -403,6 +517,7 @@ Page({
         if (this.data.vibrate) {
           wx.vibrateShort({ type: 'light' })
         }
+        this.playHit(active.kind)
       }
     }
     if (done !== this.doneCount) {
@@ -543,6 +658,9 @@ Page({
     if (this.rafId) {
       this.canvas.cancelAnimationFrame(this.rafId)
       this.rafId = null
+    }
+    if (this.bgmCtx) {
+      this.bgmCtx.stop()
     }
     const total = this.blocks.length
     const secs = Math.round(Math.min(this.lastNoteEnd, this.duration))

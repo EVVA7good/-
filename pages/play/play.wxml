@@ -9,7 +9,6 @@
     </view>
     <view class="hud-right">
       <view class="remain">{{remainSec}}s</view>
-      <view class="vib" bindtap="toggleVibrate">震动 {{vibrate ? '开' : '关'}}</view>
     </view>
   </view>
 
@@ -18,6 +17,32 @@
   </view>
 
   <view class="tips">块到线就做：短块快勾一下 · 长块保持勾住 · 空档放松 · 不用碰屏幕</view>
+
+  <view class="fab-set {{settingsOpen ? 'fab-set-open' : ''}}" bindtap="toggleSettings">⚙</view>
+  <view class="set-panel" wx:if="{{settingsOpen}}">
+    <view class="set-row" bindtap="toggleMusic">
+      <view class="set-ico {{musicOn ? 'ico-on' : ''}}">♪</view>
+      <view class="set-label">音乐 {{musicOn ? '开' : '关'}}</view>
+    </view>
+    <view class="vol-row" wx:if="{{musicOn}}">
+      <slider
+        class="vol-slider"
+        min="0"
+        max="100"
+        step="5"
+        value="{{musicVol * 100}}"
+        activeColor="#57d0a4"
+        backgroundColor="rgba(255,255,255,0.15)"
+        block-size="14"
+        block-color="#e8eaf0"
+        bindchange="onVolChange"
+      />
+    </view>
+    <view class="set-row" bindtap="toggleVibrate">
+      <view class="set-ico {{vibrate ? 'ico-on' : ''}}">震</view>
+      <view class="set-label">震动 {{vibrate ? '开' : '关'}}</view>
+    </view>
+  </view>
 
   <canvas id="game" type="2d" class="game-canvas"></canvas>
 
