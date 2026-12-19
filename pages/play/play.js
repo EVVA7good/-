@@ -407,7 +407,8 @@ Page({
   drawFoot(cv) {
     const ctx = cv.ctx
     const w = cv.w, h = cv.h
-    ctx.clearRect(0, 0, w, h)
+    ctx.fillStyle = '#10131b'
+    ctx.fillRect(0, 0, w, h)
     const u = Math.min(w / 130, (h - 6) / 100)
     const color = cv.flex ? cv.color : '#7d8494'
     ctx.save()
@@ -525,7 +526,11 @@ Page({
           this.flash[active.lane] = 1
         }
         if (this.data.vibrate) {
-          wx.vibrateShort({ type: 'light' })
+          // light 在部分安卓机型弱到无感，用 medium
+          wx.vibrateShort({
+            type: 'medium',
+            fail: err => console.warn('[play] vibrate fail', err && err.errMsg)
+          })
         }
         this.playHit(active.kind)
       }
@@ -549,7 +554,9 @@ Page({
     const ctx = this.ctx
     const W = this.W, H = this.H, laneW = this.laneW
     const beat = this.beatSec
-    ctx.clearRect(0, 0, W, H)
+    // 不透明铺底：安卓真机 canvas 2d 透明区会露出未初始化 GPU 缓冲（绿屏）
+    ctx.fillStyle = '#10131b'
+    ctx.fillRect(0, 0, W, H)
 
     ctx.fillStyle = 'rgba(87,208,164,0.03)'
     ctx.fillRect(0, 0, laneW, H)
@@ -661,7 +668,15 @@ Page({
   },
 
   toggleVibrate() {
-    this.setData({ vibrate: !this.data.vibrate })
+    const vibrate = !this.data.vibrate
+    this.setData({ vibrate })
+    // 开启即震一下，既当测试反馈也确认设备支持
+    if (vibrate) {
+      wx.vibrateShort({
+        type: 'medium',
+        fail: err => console.warn('[play] vibrate fail', err && err.errMsg)
+      })
+    }
   },
 
   finish() {
