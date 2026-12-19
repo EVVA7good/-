@@ -104,18 +104,57 @@ Page({
     })
   },
 
-  vibrate() {
+  doVibrate() {
+    if (this.vibMode === 'L') {
+      // 长震 400ms 太重，限流至少间隔 900ms
+      if (Date.now() - (this.lastLongVib || 0) < 900) return
+      this.lastLongVib = Date.now()
+      wx.vibrateLong({
+        success: () => {
+          this.vibOk = (this.vibOk || 0) + 1
+          this.setDiag('vib', 'L ok x' + this.vibOk)
+        },
+        fail: err => this.setDiag('vib', 'L FAIL ' + ((err && err.errMsg) || ''))
+      })
+      return
+    }
     wx.vibrateShort({
-      type: 'medium',
+      type: this.vibMode === 'H' ? 'heavy' : 'medium',
       success: () => {
         this.vibOk = (this.vibOk || 0) + 1
-        this.setDiag('vib', 'ok x' + this.vibOk)
+        this.setDiag('vib', this.vibMode + ' ok x' + this.vibOk)
       },
-      fail: err => {
-        console.warn('[play] vibrate fail', err && err.errMsg)
-        this.setDiag('vib', 'FAIL ' + ((err && err.errMsg) || ''))
-      }
+      fail: err => this.setDiag('vib', this.vibMode + ' FAIL ' + ((err && err.errMsg) || ''))
     })
+  },
+
+  vibrate() {
+    if (this.vibMode) {
+      this.doVibrate()
+      return
+    }
+    // 首次触发时三种方式各试一遍（间隔500ms便于区分），结果全写诊断条，节奏震动用最先成功的
+    wx.vibrateShort({
+      type: 'medium',
+      success: () => { this.setDiag('vibS', 'ok'); if (!this.vibMode) this.vibMode = 'S' },
+      fail: e => this.setDiag('vibS', 'FAIL ' + ((e && e.errMsg) || ''))
+    })
+    setTimeout(() => {
+      wx.vibrateShort({
+        type: 'heavy',
+        success: () => { this.setDiag('vibH', 'ok'); if (!this.vibMode) this.vibMode = 'H' },
+        fail: () => this.setDiag('vibH', 'FAIL')
+      })
+    }, 500)
+    setTimeout(() => {
+      wx.vibrateLong({
+        success: () => { this.setDiag('vibL', 'ok'); if (!this.vibMode) this.vibMode = 'L' },
+        fail: e => this.setDiag('vibL', 'FAIL ' + ((e && e.errMsg) || ''))
+      })
+    }, 1000)
+    setTimeout(() => {
+      if (this.vibMode) this.setDiag('vib', 'use ' + this.vibMode)
+    }, 1300)
   },
 
   onLoad(options) {
