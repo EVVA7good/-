@@ -101,6 +101,14 @@ Page({
       musicOn: saved.on !== 0,
       musicVol: saved.vol != null ? saved.vol : 0.5
     })
+    // 按需注入/热重载可能让 onReady 早于节点就绪，兜底自检
+    setTimeout(() => {
+      if (!this.canvas && !this.stopped && !this.data.ended) {
+        console.warn('[play] 初始化未完成，延时自检重启 canvas')
+        this.setupStarted = true
+        this.setupCanvas(0)
+      }
+    }, 2500)
   },
 
   onReady() {
@@ -147,6 +155,8 @@ Page({
           console.warn('[play] canvas 尺寸无效，重试', attempt, r && r.width, r && r.height)
           if (attempt < 5 && gen === this.pageGen) {
             setTimeout(() => this.setupCanvas(attempt + 1), 300)
+          } else {
+            this.everReady = true
           }
           return
         }

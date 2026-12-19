@@ -5,7 +5,7 @@
       <view class="hud-action">踝泵 · 勾脚尖</view>
     </view>
     <view class="hud-mid">
-      <view class="action-state" style="color: {{actionColor}}">{{actionText}}</view>
+      <view class="action-state" style="color: {{actionColor}};">{{actionText}}</view>
     </view>
     <view class="hud-right">
       <view class="remain">{{remainSec}}s</view>
@@ -13,7 +13,7 @@
   </view>
 
   <view class="progress-track">
-    <view class="progress-bar" style="width: {{progress * 100}}%"></view>
+    <view class="progress-bar" style="width: {{progress * 100}}%;"></view>
   </view>
 
   <view class="tips">块到线就做：短块快勾一下 · 长块保持勾住 · 空档放松 · 不用碰屏幕</view>
