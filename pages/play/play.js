@@ -251,7 +251,7 @@ Page({
     }
     if (this.sfxCtx) {
       for (const k of Object.keys(this.sfxCtx)) {
-        this.sfxCtx[k].volume = on ? vol * 0.6 : 0
+        this.sfxCtx[k].volume = on ? vol * 0.7 : 0
       }
     }
   },
