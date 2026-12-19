@@ -18,6 +18,8 @@
 
   <view class="tips">块到线就做：短块快勾一下 · 长块保持勾住 · 空档放松 · 不用碰屏幕</view>
 
+  <view class="diag-strip" wx:if="{{diag}}">{{diag}}</view>
+
   <view class="fab-set {{settingsOpen ? 'fab-set-open' : ''}}" bindtap="toggleSettings">⚙</view>
   <view class="set-panel" wx:if="{{settingsOpen}}">
     <view class="set-row" bindtap="toggleMusic">

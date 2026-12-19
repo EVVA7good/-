@@ -79,7 +79,31 @@ Page({
     musicVol: 0.5,
     settingsOpen: false,
     ended: false,
-    result: null
+    result: null,
+    diag: ''
+  },
+
+  setDiag(key, val) {
+    this.diagMap = this.diagMap || {}
+    if (this.diagMap[key] === val) return
+    this.diagMap[key] = val
+    this.setData({
+      diag: Object.keys(this.diagMap).map(k => k + '=' + this.diagMap[k]).join(' ')
+    })
+  },
+
+  vibrate() {
+    wx.vibrateShort({
+      type: 'medium',
+      success: () => {
+        this.vibOk = (this.vibOk || 0) + 1
+        this.setDiag('vib', 'ok x' + this.vibOk)
+      },
+      fail: err => {
+        console.warn('[play] vibrate fail', err && err.errMsg)
+        this.setDiag('vib', 'FAIL ' + ((err && err.errMsg) || ''))
+      }
+    })
   },
 
   onLoad(options) {
@@ -93,14 +117,17 @@ Page({
     this.buildChart()
     console.log('[play] 谱面', this.levelName, this.bpm, 'BPM，块数', this.blocks.length, '时长', this.lastNoteEnd.toFixed(1) + 's')
     const saved = wx.getStorageSync('xd_audio') || {}
+    const sys = wx.getSystemInfoSync()
     this.setData({
       levelName: this.levelName,
       bpm: this.bpm,
       totalCount: this.blocks.length,
       remainSec: this.duration,
       musicOn: saved.on !== 0,
-      musicVol: saved.vol != null ? saved.vol : 0.5
+      musicVol: saved.vol != null ? saved.vol : 0.5,
+      diag: sys.platform + ' ' + sys.system + ' SDK' + sys.SDKVersion
     })
+    this.diagMap = { sys: sys.platform + ' ' + sys.system + ' SDK' + sys.SDKVersion }
     // 按需注入/热重载可能让 onReady 早于节点就绪，兜底自检
     setTimeout(() => {
       if (!this.canvas && !this.stopped && !this.data.ended) {
@@ -153,10 +180,12 @@ Page({
         const r = res && res[0]
         if (!r || !r.node || !r.width || !r.height) {
           console.warn('[play] canvas 尺寸无效，重试', attempt, r && r.width, r && r.height)
+          this.setDiag('cv', 'retry' + attempt)
           if (attempt < 5 && gen === this.pageGen) {
             setTimeout(() => this.setupCanvas(attempt + 1), 300)
           } else {
             this.everReady = true
+            this.setDiag('cv', 'FAIL')
           }
           return
         }
@@ -190,7 +219,16 @@ Page({
           this.rafId = null
         }
         console.log('[play] canvas ready', width, 'x', height, 'speed', this.speed, 'blocks', this.blocks.length)
-        this.setupAudio()
+        this.setDiag('cv', 'OK')
+        // 立即铺一次不透明底，哪怕后续逻辑出错也不会露出未初始化缓冲
+        this.ctx.fillStyle = '#10131b'
+        this.ctx.fillRect(0, 0, width, height)
+        try {
+          this.setupAudio()
+        } catch (err) {
+          console.error('[play] setupAudio throw', err)
+          this.setDiag('au', 'THROW ' + (err && err.message))
+        }
         this.loop()
       })
   },
@@ -236,7 +274,10 @@ Page({
     this.bgmCtx = wx.createInnerAudioContext()
     this.bgmCtx.src = bgmSrcFor(this.bpm)
     this.bgmCtx.loop = true
-    this.bgmCtx.onError(err => console.error('[play] bgm 加载失败', this.bgmCtx.src, err))
+    this.bgmCtx.onError(err => {
+      console.error('[play] bgm 加载失败', this.bgmCtx.src, err)
+      this.setDiag('au', 'bgmERR')
+    })
     this.sfxCtx = {}
     for (const k of Object.keys(SFX_SRC)) {
       const c = wx.createInnerAudioContext()
@@ -245,6 +286,7 @@ Page({
       this.sfxCtx[k] = c
     }
     this.applyAudioState()
+    this.setDiag('au', 'ok')
     console.log('[play] audio ready', this.bgmCtx.src, 'on', this.data.musicOn, 'vol', this.data.musicVol)
   },
 
@@ -378,6 +420,7 @@ Page({
       if (this.errStreak <= 3 || this.errStreak % 60 === 0) {
         console.error('[play] 渲染循环出错:', err)
       }
+      this.setDiag('err', 'x' + this.errStreak + ' ' + (err && err.message))
       if (this.errStreak > 120) {
         this.stopped = true
       }
@@ -527,10 +570,7 @@ Page({
         }
         if (this.data.vibrate) {
           // light 在部分安卓机型弱到无感，用 medium
-          wx.vibrateShort({
-            type: 'medium',
-            fail: err => console.warn('[play] vibrate fail', err && err.errMsg)
-          })
+          this.vibrate()
         }
         this.playHit(active.kind)
       }
@@ -672,10 +712,7 @@ Page({
     this.setData({ vibrate })
     // 开启即震一下，既当测试反馈也确认设备支持
     if (vibrate) {
-      wx.vibrateShort({
-        type: 'medium',
-        fail: err => console.warn('[play] vibrate fail', err && err.errMsg)
-      })
+      this.vibrate()
     }
   },
 
